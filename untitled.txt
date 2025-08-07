@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ensamble y Desensamble de PC</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            font-size: 1.1rem;
+        }
+
+        .game-area {
+            display: flex;
+            padding: 30px;
+            gap: 30px;
+            min-height: 600px;
+        }
+
+        .pc-case {
+            flex: 1;
+            background: #34495e;
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            border: 3px dashed #7f8c8d;
+            transition: all 0.3s ease;
+        }
+
+        .pc-case.drag-over {
+            border-color: #27ae60;
+            background: #2c3e50;
+            transform: scale(1.02);
+        }
+
+        .pc-case h3 {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .components-panel {
+            flex: 1;
+            background: #ecf0f1;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .components-panel h3 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .component {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            cursor: grab;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border-left: 4px solid;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .component:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .component:active {
+            cursor: grabbing;
+            transform: rotate(5deg);
+        }
+
+        .component.motherboard { border-left-color: #e74c3c; }
+        .component.cpu { border-left-color: #f39c12; }
+        .component.ram { border-left-color: #27ae60; }
+        .component.gpu { border-left-color: #9b59b6; }
+        .component.storage { border-left-color: #3498db; }
+        .component.psu { border-left-color: #34495e; }
+
+        .component-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .motherboard .component-icon { background: #e74c3c; }
+        .cpu .component-icon { background: #f39c12; }
+        .ram .component-icon { background: #27ae60; }
+        .gpu .component-icon { background: #9b59b6; }
+        .storage .component-icon { background: #3498db; }
+        .psu .component-icon { background: #34495e; }
+
+        .component-info {
+            flex: 1;
+        }
+
+        .component-name {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .component-desc {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .installed-component {
+            background: rgba(46, 204, 113, 0.1);
+            border: 2px solid #2ecc71;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 8px;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .remove-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-left: auto;
+        }
+
+        .remove-btn:hover {
+            background: #c0392b;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #95a5a6, #7f8c8d);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .message {
+            text-align: center;
+            padding: 15px;
+            margin: 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .message.show {
+            opacity: 1;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .progress-bar {
+            background: #ecf0f1;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .progress-fill {
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 5px;
+        }
+
+        .difficulty-selector {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .difficulty-selector h4 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .difficulty-btn {
+            padding: 10px 20px;
+            border: 2px solid;
+            border-radius: 20px;
+            background: transparent;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn.easy {
+            border-color: #27ae60;
+            color: #27ae60;
+        }
+
+        .difficulty-btn.medium {
+            border-color: #f39c12;
+            color: #f39c12;
+        }
+
+        .difficulty-btn.hard {
+            border-color: #e74c3c;
+            color: #e74c3c;
+        }
+
+        .difficulty-btn.active {
+            transform: scale(1.1);
+        }
+
+        .difficulty-btn.easy.active {
+            background: #27ae60;
+            color: white;
+        }
+
+        .difficulty-btn.medium.active {
+            background: #f39c12;
+            color: white;
+        }
+
+        .difficulty-btn.hard.active {
+            background: #e74c3c;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🖥️ Ensamble y Desensamble de PC</h1>
+            <p>Aprende a construir una computadora paso a paso</p>
+            <div class="score-board">
+                <div>⭐ Puntuación: <span id="score">0</span></div>
+                <div>⚡ Nivel: <span id="level">1</span></div>
+                <div>🎯 Componentes: <span id="installed">0</span>/6</div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress"></div>
+            </div>
+        </div>
+
+        <div class="difficulty-selector">
+            <h4>Selecciona la dificultad:</h4>
+            <div class="difficulty-buttons">
+                <button class="difficulty-btn easy active" onclick="setDifficulty('easy')">Fácil</button>
+                <button class="difficulty-btn medium" onclick="setDifficulty('medium')">Medio</button>
+                <button class="difficulty-btn hard" onclick="setDifficulty('hard')">Difícil</button>
+            </div>
+        </div>
+
+        <div class="game-area">
+            <div class="pc-case" id="pcCase">
+                <h3>🖥️ Gabinete de PC</h3>
+                <div id="installedComponents"></div>
+            </div>
+
+            <div class="components-panel">
+                <h3>🔧 Componentes Disponibles</h3>
+                <div id="componentsList"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-secondary" onclick="resetGame()">🔄 Reiniciar</button>
+            <button class="btn btn-primary" onclick="showHint()">💡 Pista</button>
+            <button class="btn btn-success" onclick="checkAssembly()">✅ Verificar Ensamble</button>
+        </div>
+
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        let currentDifficulty = 'easy';
+        let score = 0;
+        let level = 1;
+        let installedComponents = [];
+
+        const components = {
+            motherboard: {
+                name: "Placa Madre",
+                icon: "🔲",
+                description: "Base principal del sistema",
+                order: 1,
+                tips: "Se instala primero, fija con tornillos al gabinete"
+            },
+            cpu: {
+                name: "Procesador (CPU)",
+                icon: "🧠",
+                description: "Cerebro de la computadora",
+                order: 2,
+                tips: "Se coloca en el socket de la placa madre con cuidado"
+            },
+            ram: {
+                name: "Memoria RAM",
+                icon: "📊",
+                description: "Memoria de acceso rápido",
+                order: 3,
+                tips: "Se inserta en las ranuras DIMM hasta hacer clic"
+            },
+            gpu: {
+                name: "Tarjeta Gráfica",
+                icon: "🎮",
+                description: "Procesador de gráficos",
+                order: 4,
+                tips: "Va en la ranura PCIe x16, la más larga"
+            },
+            storage: {
+                name: "Almacenamiento",
+                icon: "💾",
+                description: "Disco duro o SSD",
+                order: 5,
+                tips: "Se conecta con cables SATA para datos y alimentación"
+            },
+            psu: {
+                name: "Fuente de Poder",
+                icon: "⚡",
+                description: "Suministra energía al sistema",
+                order: 6,
+                tips: "Se instala al final, conecta todos los cables de alimentación"
+            }
+        };
+
+        function initGame() {
+            renderComponents();
+            updateScore();
+            setupDragAndDrop();
+        }
+
+        function renderComponents() {
+            const componentsList = document.getElementById('componentsList');
+            componentsList.innerHTML = '';
+
+            Object.keys(components).forEach(key => {
+                if (!installedComponents.includes(key)) {
+                    const component = components[key];
+                    const componentEl = document.createElement('div');
+                    componentEl.className = `component ${key}`;
+                    componentEl.draggable = true;
+                    componentEl.dataset.component = key;
+                    
+                    componentEl.innerHTML = `
+                        <div class="component-icon">${component.icon}</div>
+                        <div class="component-info">
+                            <div class="component-name">${component.name}</div>
+                            <div class="component-desc">${component.description}</div>
+                        </div>
+                    `;
+                    
+                    componentsList.appendChild(componentEl);
+                }
+            });
+        }
+
+        function setupDragAndDrop() {
+            const pcCase = document.getElementById('pcCase');
+            
+            // Eventos para los componentes
+            document.addEventListener('dragstart', (e) => {
+                if (e.target.classList.contains('component')) {
+                    e.dataTransfer.setData('text/plain', e.target.dataset.component);
+                }
+            });
+
+            // Eventos para el gabinete
+            pcCase.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                pcCase.classList.add('drag-over');
+            });
+
+            pcCase.addEventListener('dragleave', (e) => {
+                pcCase.classList.remove('drag-over');
+            });
+
+            pcCase.addEventListener('drop', (e) => {
+                e.preventDefault();
+                pcCase.classList.remove('drag-over');
+                
+                const componentKey = e.dataTransfer.getData('text/plain');
+                installComponent(componentKey);
+            });
+        }
+
+        function installComponent(componentKey) {
+            if (installedComponents.includes(componentKey)) {
+                showMessage('¡Este componente ya está instalado!', 'error');
+                return;
+            }
+
+            const component = components[componentKey];
+            const correctOrder = checkInstallationOrder(componentKey);
+            
+            if (currentDifficulty !== 'easy' && !correctOrder) {
+                showMessage(`⚠️ Orden incorrecto. ${component.tips}`, 'error');
+                return;
+            }
+
+            installedComponents.push(componentKey);
+            
+            // Añadir componente instalado visualmente
+            const installedEl = document.createElement('div');
+            installedEl.className = 'installed-component';
+            installedEl.innerHTML = `
+                <span>${component.icon} ${component.name}</span>
+                <button class="remove-btn" onclick="removeComponent('${componentKey}')">Quitar</button>
+            `;
+            
+            document.getElementById('installedComponents').appendChild(installedEl);
+            
+            // Actualizar puntuación
+            score += 10;
+            if (correctOrder) score += 5;
+            
+            updateScore();
+            renderComponents();
+            
+            showMessage(`✅ ${component.name} instalado correctamente!`, 'success');
+            
+            if (installedComponents.length === 6) {
+                setTimeout(() => {
+                    showMessage('🎉 ¡Felicidades! Has completado el ensamble de la PC', 'success');
+                    level++;
+                    score += 50;
+                    updateScore();
+                }, 500);
+            }
+        }
+
+        function removeComponent(componentKey) {
+            const index = installedComponents.indexOf(componentKey);
+            if (index > -1) {
+                installedComponents.splice(index, 1);
+                
+                // Remover visualmente
+                const installedComponents = document.getElementById('installedComponents');
+                installedComponents.removeChild(installedComponents.children[index]);
+                
+                renderComponents();
+                updateScore();
+                showMessage(`🔧 ${components[componentKey].name} removido`, 'error');
+            }
+        }
+
+        function checkInstallationOrder(componentKey) {
+            const component = components[componentKey];
+            const maxInstalledOrder = Math.max(0, ...installedComponents.map(key => components[key].order));
+            
+            return component.order <= maxInstalledOrder + 1;
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('level').textContent = level;
+            document.getElementById('installed').textContent = installedComponents.length;
+            
+            const progress = (installedComponents.length / 6) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `message ${type} show`;
+            
+            setTimeout(() => {
+                message.classList.remove('show');
+            }, 3000);
+        }
+
+        function resetGame() {
+            installedComponents = [];
+            document.getElementById('installedComponents').innerHTML = '';
+            renderComponents();
+            updateScore();
+            showMessage('🔄 Juego reiniciado', 'success');
+        }
+
+        function showHint() {
+            if (installedComponents.length === 6) {
+                showMessage('¡Ya completaste el ensamble!', 'success');
+                return;
+            }
+
+            const nextComponents = Object.keys(components).filter(key => 
+                !installedComponents.includes(key) && 
+                checkInstallationOrder(key)
+            );
+
+            if (nextComponents.length > 0) {
+                const nextComponent = components[nextComponents[0]];
+                showMessage(`💡 Siguiente: ${nextComponent.name} - ${nextComponent.tips}`, 'success');
+            }
+        }
+
+        function checkAssembly() {
+            if (installedComponents.length === 0) {
+                showMessage('¡Instala algunos componentes primero!', 'error');
+                return;
+            }
+
+            if (installedComponents.length === 6) {
+                showMessage('🎉 ¡Ensamble perfecto! PC lista para funcionar', 'success');
+                score += 25;
+                updateScore();
+            } else {
+                const missing = Object.keys(components).filter(key => !installedComponents.includes(key));
+                showMessage(`⚠️ Faltan: ${missing.map(key => components[key].name).join(', ')}`, 'error');
+            }
+        }
+
+        function setDifficulty(difficulty) {
+            currentDifficulty = difficulty;
+            
+            // Actualizar botones
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`.difficulty-btn.${difficulty}`).classList.add('active');
+            
+            // Reiniciar juego con nueva dificultad
+            resetGame();
+            
+            let message = '';
+            switch(difficulty) {
+                case 'easy':
+              
